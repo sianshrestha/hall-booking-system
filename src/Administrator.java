@@ -1,6 +1,6 @@
 // Administrator.java
 public class Administrator extends User {
-    private String adminId;
+    private String adminId; // Specific property only Admins have
 
     public Administrator(String username, String password, String adminId) {
         super(username, password, "Administrator");

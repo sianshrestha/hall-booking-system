@@ -1,9 +1,10 @@
 // Schedule.java
+// Represents a block of time where a hall is either available or under maintenance.
 public class Schedule {
     private String hallId;
-    private String scheduleType; // "Availability" or "Maintenance"
-    private String startDate;    // e.g., YYYY-MM-DD
-    private String startTime;    // e.g., HH:MM
+    private String scheduleType;
+    private String startDate;
+    private String startTime;
     private String endDate;
     private String endTime;
     private String remarks;
@@ -16,11 +17,10 @@ public class Schedule {
         this.startTime = startTime;
         this.endDate = endDate;
         this.endTime = endTime;
-        // If remarks are empty, we save a space to prevent array splitting errors later
+        // Data sanitization: Prevent null remarks from breaking our CSV file structure
         this.remarks = (remarks == null || remarks.trim().isEmpty()) ? "None" : remarks;
     }
 
-    // Formats the object for text file storage
     public String toFileFormat() {
         return hallId + "," + scheduleType + "," + startDate + "," + startTime + "," +
                 endDate + "," + endTime + "," + remarks;

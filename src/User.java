@@ -1,17 +1,20 @@
 // User.java
+// This is an ABSTRACT base class representing a generic user in the system.
+// OOP Concept: ABSTRACTION - We cannot create a direct "User" object, only its subclasses.
+// OOP Concept: ENCAPSULATION - Data fields are private and protected, accessed only via methods.
 public abstract class User {
     private String username;
     private String password;
-    private String role;
+    private String role; // Stores whether they are a Customer, Scheduler, etc.
 
-    // Constructor
+    // Constructor: Initializes the basic user details
     public User(String username, String password, String role) {
         this.username = username;
         this.password = password;
         this.role = role;
     }
 
-    // Getters and Setters
+    // Getters and Setters for Encapsulation
     public String getUsername() {
         return username;
     }
@@ -32,6 +35,8 @@ public abstract class User {
         return role;
     }
 
-    // An abstract method to be implemented by child classes (Polymorphism)
+    // OOP Concept: POLYMORPHISM
+    // An abstract method that forces all child classes (like Customer or Manager)
+    // to define their own specific way of formatting data for text files.
     public abstract String toFileFormat();
 }

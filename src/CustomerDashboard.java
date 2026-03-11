@@ -1,3 +1,4 @@
+// CustomerDashboard.java
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -30,12 +31,10 @@ public class CustomerDashboard extends JFrame {
         JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.addTab("Book a Hall", createBookingPanel());
         tabbedPane.addTab("My Bookings", createMyBookingsPanel());
-
         tabbedPane.addTab("Report Issue", createReportIssuePanel());
 
         add(tabbedPane, BorderLayout.CENTER);
 
-        // Top Panel for Logout
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton btnLogout = new JButton("Logout");
         btnLogout.addActionListener(e -> {
@@ -52,7 +51,7 @@ public class CustomerDashboard extends JFrame {
     private JPanel createBookingPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
 
-        // Center: Table of Available Halls
+        // Center: Table of ONLY Available Halls
         String[] columns = {"Hall ID", "Type", "Capacity", "Price/Hr"};
         hallsTableModel = new DefaultTableModel(columns, 0);
         availableHallsTable = new JTable(hallsTableModel);
@@ -63,28 +62,16 @@ public class CustomerDashboard extends JFrame {
         JPanel formPanel = new JPanel(new GridLayout(2, 5, 5, 5));
         formPanel.setBorder(BorderFactory.createTitledBorder("Enter Booking Details"));
 
-        formPanel.add(new JLabel("Date (YYYY-MM-DD):"));
-        txtDate = new JTextField();
-        formPanel.add(txtDate);
-
-        formPanel.add(new JLabel("Start Time (HH:MM):"));
-        txtStartTime = new JTextField();
-        formPanel.add(txtStartTime);
-
-        formPanel.add(new JLabel("End Time (HH:MM):"));
-        txtEndTime = new JTextField();
-        formPanel.add(txtEndTime);
-
-        formPanel.add(new JLabel("Duration (Hours):"));
-        txtDuration = new JTextField();
-        formPanel.add(txtDuration);
+        formPanel.add(new JLabel("Date (YYYY-MM-DD):")); txtDate = new JTextField(); formPanel.add(txtDate);
+        formPanel.add(new JLabel("Start Time (HH:MM):")); txtStartTime = new JTextField(); formPanel.add(txtStartTime);
+        formPanel.add(new JLabel("End Time (HH:MM):")); txtEndTime = new JTextField(); formPanel.add(txtEndTime);
+        formPanel.add(new JLabel("Duration (Hours):")); txtDuration = new JTextField(); formPanel.add(txtDuration);
 
         JButton btnBook = new JButton("Book & Pay");
         formPanel.add(btnBook);
-        formPanel.add(new JLabel("")); // Spacer
+        formPanel.add(new JLabel(""));
 
         panel.add(formPanel, BorderLayout.SOUTH);
-
         btnBook.addActionListener(e -> processBooking());
 
         return panel;
@@ -95,13 +82,14 @@ public class CustomerDashboard extends JFrame {
         List<String> halls = FileHandler.readFromFile("halls.txt");
         for (String line : halls) {
             String[] data = line.split(",");
-            // Check if status is "Available"
+            // Business Rule: Customers can only see halls marked "Available"
             if (data.length == 5 && data[4].equalsIgnoreCase("Available")) {
                 hallsTableModel.addRow(new String[]{data[0], data[1], data[2], data[3]});
             }
         }
     }
 
+    // Logic for handling a transaction
     private void processBooking() {
         int selectedRow = availableHallsTable.getSelectedRow();
         if (selectedRow == -1) {
@@ -123,13 +111,14 @@ public class CustomerDashboard extends JFrame {
         }
 
         try {
-            // Validate date format
-            LocalDate.parse(date);
+            LocalDate.parse(date); // Validates date format. Will throw exception if invalid.
             double hours = Double.parseDouble(durationStr);
-            double totalPayment = pricePerHour * hours;
+            double totalPayment = pricePerHour * hours; // Calculate total cost
+
+            // Generate a random, unique Booking ID using Java's built-in UUID generator
             String bookingId = "BKG-" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
 
-            // Show Receipt
+            // Display Receipt via JOptionPane
             String receiptMessage = "--- PAYMENT RECEIPT ---\n" +
                     "Booking ID: " + bookingId + "\n" +
                     "Hall ID: " + hallId + "\n" +
@@ -139,13 +128,13 @@ public class CustomerDashboard extends JFrame {
                     "Payment Successful!";
             JOptionPane.showMessageDialog(this, receiptMessage, "Payment Receipt", JOptionPane.INFORMATION_MESSAGE);
 
-            // Save to bookings.txt
+            // Save object to file
             Booking newBooking = new Booking(bookingId, username, hallId, date, startTime, endTime, totalPayment, "Upcoming");
             FileHandler.writeToFile("bookings.txt", newBooking.toFileFormat());
 
-            // Clear inputs & refresh bookings table
+            // Clear inputs
             txtDate.setText(""); txtStartTime.setText(""); txtEndTime.setText(""); txtDuration.setText("");
-            loadMyBookings();
+            loadMyBookings(); // Refresh the second tab
 
         } catch (DateTimeParseException ex) {
             JOptionPane.showMessageDialog(this, "Invalid Date format! Please use YYYY-MM-DD.");
@@ -155,7 +144,7 @@ public class CustomerDashboard extends JFrame {
     }
 
     // ==========================================
-    // TAB 2: MY BOOKINGS (With Cancellation)
+    // TAB 2: MY BOOKINGS & CANCELLATION
     // ==========================================
     private JPanel createMyBookingsPanel() {
         JPanel panel = new JPanel(new BorderLayout());
@@ -171,7 +160,6 @@ public class CustomerDashboard extends JFrame {
         panel.add(bottomPanel, BorderLayout.SOUTH);
 
         loadMyBookings();
-
         btnCancel.addActionListener(e -> cancelBooking());
 
         return panel;
@@ -183,13 +171,14 @@ public class CustomerDashboard extends JFrame {
         List<String> bookings = FileHandler.readFromFile("bookings.txt");
         for (String line : bookings) {
             String[] data = line.split(",");
-            // Only show bookings belonging to the logged-in customer
+            // Privacy filter: Only load bookings belonging to the currently logged-in user
             if (data.length == 8 && data[1].equals(username)) {
                 bookingsTableModel.addRow(new String[]{data[0], data[2], data[3], data[4], data[5], data[6], data[7]});
             }
         }
     }
 
+    // Core Business Logic: 3-Day Cancellation Policy
     private void cancelBooking() {
         int selectedRow = myBookingsTable.getSelectedRow();
         if (selectedRow == -1) {
@@ -198,6 +187,7 @@ public class CustomerDashboard extends JFrame {
         }
 
         String status = myBookingsTable.getValueAt(selectedRow, 6).toString();
+        // Validation: Cannot cancel past or already cancelled events
         if (status.equals("Cancelled") || status.equals("Past")) {
             JOptionPane.showMessageDialog(this, "You can only cancel 'Upcoming' bookings.");
             return;
@@ -208,15 +198,15 @@ public class CustomerDashboard extends JFrame {
             LocalDate bookingDate = LocalDate.parse(dateStr);
             LocalDate today = LocalDate.now();
 
-            // Calculate days between today and the booking date
+            // ChronoUnit.DAYS calculates the exact difference in days between two Java LocalDate objects
             long daysBetween = ChronoUnit.DAYS.between(today, bookingDate);
 
+            // 3-Day Policy Check
             if (daysBetween >= 3) {
-                // Allowed to cancel
                 String bookingIdToCancel = myBookingsTable.getValueAt(selectedRow, 0).toString();
                 updateBookingStatusInFile(bookingIdToCancel, "Cancelled");
                 JOptionPane.showMessageDialog(this, "Booking cancelled successfully.");
-                loadMyBookings(); // Refresh table
+                loadMyBookings();
             } else {
                 JOptionPane.showMessageDialog(this, "Cancellation failed! You must cancel at least 3 days before the event.", "Policy Error", JOptionPane.ERROR_MESSAGE);
             }
@@ -225,15 +215,13 @@ public class CustomerDashboard extends JFrame {
         }
     }
 
-    // Helper method to update a specific booking's status in the text file
     private void updateBookingStatusInFile(String targetBookingId, String newStatus) {
         List<String> allBookings = FileHandler.readFromFile("bookings.txt");
         try (java.io.PrintWriter writer = new java.io.PrintWriter(new java.io.FileWriter("bookings.txt", false))) {
             for (String line : allBookings) {
                 String[] data = line.split(",");
                 if (data.length == 8 && data[0].equals(targetBookingId)) {
-                    // Update the status (index 7)
-                    data[7] = newStatus;
+                    data[7] = newStatus; // Overwrite status field
                     line = String.join(",", data);
                 }
                 writer.println(line);
@@ -247,11 +235,9 @@ public class CustomerDashboard extends JFrame {
     // TAB 3: REPORT ISSUE
     // ==========================================
     private JPanel createReportIssuePanel() {
-        // Use a BorderLayout with some nice empty padding around the edges
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        // Create a simple form using GridLayout
         JPanel formPanel = new JPanel(new GridLayout(3, 2, 10, 20));
 
         formPanel.add(new JLabel("Hall ID (e.g., Auditorium):"));
@@ -263,13 +249,11 @@ public class CustomerDashboard extends JFrame {
         formPanel.add(txtDescription);
 
         JButton btnSubmit = new JButton("Submit Issue");
-        formPanel.add(new JLabel("")); // Empty spacer label to push the button to the right
+        formPanel.add(new JLabel(""));
         formPanel.add(btnSubmit);
 
-        // Put the form at the top (NORTH) of the tab
         panel.add(formPanel, BorderLayout.NORTH);
 
-        // Button Action
         btnSubmit.addActionListener(e -> {
             String hallId = txtHallId.getText();
             String desc = txtDescription.getText();
@@ -279,21 +263,14 @@ public class CustomerDashboard extends JFrame {
                 return;
             }
 
-            // Generate a random ID like "ISS-A1B2C"
+            // Create Issue object, default "Unassigned" for scheduler and "Open" for status
             String issueId = "ISS-" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
-
-            // Create the Issue object.
-            // We set the assigned Scheduler to "Unassigned" and the status to "Open" by default.
             Issue newIssue = new Issue(issueId, username, hallId, desc, "Unassigned", "Open");
 
-            // Save to issues.txt using our FileHandler
             FileHandler.writeToFile("issues.txt", newIssue.toFileFormat());
-
             JOptionPane.showMessageDialog(this, "Issue reported successfully! A manager will review it shortly.");
 
-            // Clear the text fields for the next time
-            txtHallId.setText("");
-            txtDescription.setText("");
+            txtHallId.setText(""); txtDescription.setText("");
         });
 
         return panel;

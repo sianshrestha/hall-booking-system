@@ -1,3 +1,4 @@
+// AdminDashboard.java
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
@@ -7,15 +8,16 @@ import java.awt.event.KeyEvent;
 import java.util.List;
 import java.util.ArrayList;
 
+// Inherits from JFrame for the main window
 public class AdminDashboard extends JFrame {
     private String username;
 
-    // Table Models
+    // Table Models hold the actual data for the JTables
     private DefaultTableModel schedulerTableModel;
     private DefaultTableModel userTableModel;
     private DefaultTableModel bookingTableModel;
 
-    // Tables
+    // JTables are the visual representation of the Table Models
     private JTable schedulerTable;
     private JTable userTable;
     private JTable bookingTable;
@@ -28,7 +30,7 @@ public class AdminDashboard extends JFrame {
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
-        // Create Tabs for the 3 main requirements
+        // JTabbedPane allows us to organize complex UIs into clean, separate tabs
         JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.addTab("Scheduler Management", createSchedulerPanel());
         tabbedPane.addTab("User Management", createUserPanel());
@@ -46,6 +48,7 @@ public class AdminDashboard extends JFrame {
         topPanel.add(btnLogout);
         add(topPanel, BorderLayout.NORTH);
 
+        // Load data AFTER all UI components are built to avoid NullPointerExceptions
         loadUsersIntoTables();
     }
 
@@ -71,10 +74,11 @@ public class AdminDashboard extends JFrame {
         formPanel.add(new JLabel("")); formPanel.add(btnAdd);
         panel.add(formPanel, BorderLayout.WEST);
 
-        // Table to View Schedulers
+        // Define table columns
         String[] columns = {"Username", "Password", "Role", "Staff ID"};
         schedulerTableModel = new DefaultTableModel(columns, 0);
         schedulerTable = new JTable(schedulerTableModel);
+        // JScrollPane adds scrollbars to the table if the data exceeds the visual space
         panel.add(new JScrollPane(schedulerTable), BorderLayout.CENTER);
 
         // Bottom Panel for Deleting
@@ -83,7 +87,7 @@ public class AdminDashboard extends JFrame {
         bottomPanel.add(btnDelete);
         panel.add(bottomPanel, BorderLayout.SOUTH);
 
-        // Actions
+        // Event Handling for Adding a Scheduler
         btnAdd.addActionListener(e -> {
             String u = txtUser.getText();
             String p = new String(txtPass.getPassword());
@@ -94,55 +98,60 @@ public class AdminDashboard extends JFrame {
                 return;
             }
 
+            // Create object and save to file
             Scheduler newStaff = new Scheduler(u, p, id);
             FileHandler.writeToFile("users.txt", newStaff.toFileFormat());
             JOptionPane.showMessageDialog(this, "Scheduler Added!");
 
             txtUser.setText(""); txtPass.setText(""); txtStaffId.setText("");
-            loadUsersIntoTables(); // Refresh tables
+            loadUsersIntoTables(); // Refresh tables dynamically
         });
 
+        // Event Handling for Deleting
         btnDelete.addActionListener(e -> deleteUser(schedulerTable, schedulerTableModel));
 
         return panel;
     }
 
     // ==========================================
-    // TAB 2: USER MANAGEMENT
+    // TAB 2: USER MANAGEMENT (With Search Filter)
     // ==========================================
     private JPanel createUserPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
 
-        // Filter Bar
+        // Filter Bar UI
         JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         filterPanel.add(new JLabel("Filter Users: "));
         JTextField txtFilter = new JTextField(20);
         filterPanel.add(txtFilter);
         panel.add(filterPanel, BorderLayout.NORTH);
 
-        // Table
+        // Table Setup
         String[] columns = {"Username", "Password", "Role", "Extra Info 1", "Extra Info 2"};
         userTableModel = new DefaultTableModel(columns, 0);
         userTable = new JTable(userTableModel);
 
-        // Add sorting/filtering capability
+        // --- FILTERING LOGIC ---
+        // TableRowSorter allows us to instantly hide/show rows based on search text
         TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(userTableModel);
         userTable.setRowSorter(sorter);
 
+        // KeyListener listens to every single keystroke typed into the filter box
         txtFilter.addKeyListener(new KeyAdapter() {
             public void keyReleased(KeyEvent e) {
                 String text = txtFilter.getText();
                 if (text.trim().length() == 0) {
-                    sorter.setRowFilter(null);
+                    sorter.setRowFilter(null); // Show everything if box is empty
                 } else {
-                    sorter.setRowFilter(RowFilter.regexFilter("(?i)" + text)); // (?i) makes it case-insensitive
+                    // (?i) makes the search case-insensitive
+                    sorter.setRowFilter(RowFilter.regexFilter("(?i)" + text));
                 }
             }
         });
 
         panel.add(new JScrollPane(userTable), BorderLayout.CENTER);
 
-        // Delete Button
+        // Delete Button Setup
         JPanel bottomPanel = new JPanel();
         JButton btnDelete = new JButton("Delete Selected User");
         bottomPanel.add(btnDelete);
@@ -170,7 +179,7 @@ public class AdminDashboard extends JFrame {
         bookingTableModel = new DefaultTableModel(columns, 0);
         bookingTable = new JTable(bookingTableModel);
 
-        // Add sorting/filtering capability
+        // Add sorting/filtering capability (Same as User Panel)
         TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(bookingTableModel);
         bookingTable.setRowSorter(sorter);
 
@@ -192,9 +201,10 @@ public class AdminDashboard extends JFrame {
     }
 
     // ==========================================
-    // HELPER METHODS
+    // HELPER METHODS (File I/O & Table Binding)
     // ==========================================
     private void loadUsersIntoTables() {
+        // Clear existing rows before loading to avoid duplicates
         schedulerTableModel.setRowCount(0);
         userTableModel.setRowCount(0);
 
@@ -226,6 +236,7 @@ public class AdminDashboard extends JFrame {
         }
     }
 
+    // Master deletion method used by both user tabs
     private void deleteUser(JTable table, DefaultTableModel model) {
         int selectedRow = table.getSelectedRow();
         if (selectedRow == -1) {
@@ -233,14 +244,17 @@ public class AdminDashboard extends JFrame {
             return;
         }
 
-        // Convert view index to model index in case the table is currently filtered/sorted
+        // Convert view index to model index. 
+        // This is CRITICAL because if the table is currently filtered/sorted, 
+        // row 0 on the screen might be row 5 in the actual underlying data model.
         int modelRow = table.convertRowIndexToModel(selectedRow);
         String usernameToDelete = model.getValueAt(modelRow, 0).toString();
 
-        // Read all users, keep everyone EXCEPT the one we are deleting
+        // 1. Read all users
         List<String> allUsers = FileHandler.readFromFile("users.txt");
         List<String> updatedUsers = new ArrayList<>();
 
+        // 2. Keep everyone EXCEPT the one we are deleting
         for (String line : allUsers) {
             String[] data = line.split(",");
             if (!data[0].equals(usernameToDelete)) {
@@ -248,17 +262,17 @@ public class AdminDashboard extends JFrame {
             }
         }
 
-        // Overwrite the file
+        // 3. Overwrite the file completely with the updated list
         try (java.io.PrintWriter writer = new java.io.PrintWriter(new java.io.FileWriter("users.txt", false))) {
             for (String userLine : updatedUsers) {
                 writer.println(userLine);
             }
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Error deleting user.");
-            return; // Stop if there is an error
+            return; // Stop if there is an IO error
         }
 
         JOptionPane.showMessageDialog(this, "User deleted successfully.");
-        loadUsersIntoTables(); // Refresh UI
+        loadUsersIntoTables(); // Refresh UI after successful deletion
     }
 }

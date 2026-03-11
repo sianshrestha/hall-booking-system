@@ -1,3 +1,4 @@
+// ManagerDashboard.java
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -9,13 +10,13 @@ import java.util.ArrayList;
 public class ManagerDashboard extends JFrame {
     private String username;
 
-    // Sales UI
+    // Sales UI Components
     private JTable salesTable;
     private DefaultTableModel salesTableModel;
     private JLabel lblTotalSales;
     private JComboBox<String> cbTimeFilter;
 
-    // Issues UI
+    // Issues UI Components
     private JTable issuesTable;
     private DefaultTableModel issuesTableModel;
     private JComboBox<String> cbAssignScheduler;
@@ -46,12 +47,12 @@ public class ManagerDashboard extends JFrame {
     }
 
     // ==========================================
-    // TAB 1: SALES DASHBOARD
+    // TAB 1: SALES DASHBOARD (Data Analytics)
     // ==========================================
     private JPanel createSalesPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
 
-        // Top Filter Bar
+        // Top Filter Bar (Combo Box)
         JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         filterPanel.add(new JLabel("Filter Sales By: "));
         String[] filters = {"All Time", "This Year", "This Month", "This Week"};
@@ -59,7 +60,7 @@ public class ManagerDashboard extends JFrame {
         filterPanel.add(cbTimeFilter);
         panel.add(filterPanel, BorderLayout.NORTH);
 
-        // Table
+        // Sales Table setup
         String[] columns = {"Booking ID", "Date", "Hall ID", "Amount (RM)"};
         salesTableModel = new DefaultTableModel(columns, 0);
         salesTable = new JTable(salesTableModel);
@@ -72,28 +73,32 @@ public class ManagerDashboard extends JFrame {
         bottomPanel.add(lblTotalSales);
         panel.add(bottomPanel, BorderLayout.SOUTH);
 
-        // Load Initial Data
+        // Load Initial Data showing everything
         loadSalesData("All Time");
 
-        // Action Listener for Filter
+        // Action Listener for Filter changes
         cbTimeFilter.addActionListener(e -> loadSalesData(cbTimeFilter.getSelectedItem().toString()));
 
         return panel;
     }
 
+    // Core Business Logic: Filtering Sales Dates
     private void loadSalesData(String timeFilter) {
-        salesTableModel.setRowCount(0);
+        salesTableModel.setRowCount(0); // Clear table
         double totalSales = 0.0;
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(); // Get system's current date
 
         List<String> bookings = FileHandler.readFromFile("bookings.txt");
         for (String line : bookings) {
             String[] data = line.split(",");
-            // Ensure valid data and that the booking wasn't cancelled
+
+            // Validate length and ensure we don't count cancelled bookings as revenue
             if (data.length == 8 && !data[7].equals("Cancelled")) {
+                // Parse the booking string date into a Java LocalDate object for easy comparison
                 LocalDate bookingDate = LocalDate.parse(data[3]);
                 boolean include = false;
 
+                // Apply time filters
                 switch (timeFilter) {
                     case "All Time":
                         include = true;
@@ -105,12 +110,14 @@ public class ManagerDashboard extends JFrame {
                         if (bookingDate.getYear() == today.getYear() && bookingDate.getMonthValue() == today.getMonthValue()) include = true;
                         break;
                     case "This Week":
+                        // Extract the week number of the year for precise comparison
                         int currentWeek = today.get(ChronoField.ALIGNED_WEEK_OF_YEAR);
                         int bookingWeek = bookingDate.get(ChronoField.ALIGNED_WEEK_OF_YEAR);
                         if (bookingDate.getYear() == today.getYear() && currentWeek == bookingWeek) include = true;
                         break;
                 }
 
+                // If it passed the filter, add it to the table and total
                 if (include) {
                     double amount = Double.parseDouble(data[6]);
                     totalSales += amount;
@@ -118,6 +125,7 @@ public class ManagerDashboard extends JFrame {
                 }
             }
         }
+        // Update the label UI with the final total
         lblTotalSales.setText("Total Sales: RM " + String.format("%.2f", totalSales));
     }
 
@@ -127,18 +135,18 @@ public class ManagerDashboard extends JFrame {
     private JPanel createIssuesPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
 
-        // Table
+        // Table setup
         String[] columns = {"Issue ID", "Customer", "Hall ID", "Description", "Assigned Scheduler", "Status"};
         issuesTableModel = new DefaultTableModel(columns, 0);
         issuesTable = new JTable(issuesTableModel);
         panel.add(new JScrollPane(issuesTable), BorderLayout.CENTER);
 
-        // Bottom Action Panel
+        // Bottom Action Panel (Updating Issue Status)
         JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
         actionPanel.add(new JLabel("Assign Scheduler: "));
         cbAssignScheduler = new JComboBox<>();
-        loadSchedulersIntoDropdown();
+        loadSchedulersIntoDropdown(); // Dynamically populates dropdown from users.txt
         actionPanel.add(cbAssignScheduler);
 
         actionPanel.add(new JLabel("  Set Status: "));
@@ -153,19 +161,19 @@ public class ManagerDashboard extends JFrame {
 
         loadIssuesData();
 
-        // Update Action
         btnUpdate.addActionListener(e -> updateIssue());
 
         return panel;
     }
 
+    // Helper: Reads users.txt and grabs only users with the "Scheduler" role
     private void loadSchedulersIntoDropdown() {
         cbAssignScheduler.addItem("Unassigned");
         List<String> users = FileHandler.readFromFile("users.txt");
         for (String line : users) {
             String[] data = line.split(",");
             if (data.length >= 3 && data[2].equals("Scheduler")) {
-                cbAssignScheduler.addItem(data[0]); // Add scheduler username
+                cbAssignScheduler.addItem(data[0]);
             }
         }
     }
@@ -181,6 +189,7 @@ public class ManagerDashboard extends JFrame {
         }
     }
 
+    // Business Logic: Updating a specific issue record
     private void updateIssue() {
         int selectedRow = issuesTable.getSelectedRow();
         if (selectedRow == -1) {
@@ -196,15 +205,16 @@ public class ManagerDashboard extends JFrame {
         try (java.io.PrintWriter writer = new java.io.PrintWriter(new java.io.FileWriter("issues.txt", false))) {
             for (String line : allIssues) {
                 String[] data = line.split(",");
+                // Locate the exact issue we are modifying
                 if (data.length == 6 && data[0].equals(targetIssueId)) {
-                    data[4] = newScheduler;
-                    data[5] = newStatus;
-                    line = String.join(",", data);
+                    data[4] = newScheduler; // Update Assignment
+                    data[5] = newStatus;    // Update Status
+                    line = String.join(",", data); // Rebuild the string
                 }
-                writer.println(line);
+                writer.println(line); // Write back to file
             }
             JOptionPane.showMessageDialog(this, "Issue updated successfully!");
-            loadIssuesData(); // Refresh table
+            loadIssuesData(); // Refresh table visually
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Error updating issue.");
         }

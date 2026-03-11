@@ -1,15 +1,16 @@
 // Booking.java
+// Represents a reservation made by a Customer for a specific Hall.
 public class Booking {
+    // OOP Concept: ENCAPSULATION
     private String bookingId;
-    private String customerUsername;
-    private String hallId;
-    private String bookingDate; // Format: YYYY-MM-DD
+    private String customerUsername; // Acts as a foreign key linking to the Customer
+    private String hallId;           // Acts as a foreign key linking to the Hall
+    private String bookingDate;
     private String startTime;
     private String endTime;
     private double totalPayment;
-    private String status; // "Upcoming", "Past", "Cancelled"
+    private String status;
 
-    // Constructor
     public Booking(String bookingId, String customerUsername, String hallId, String bookingDate,
                    String startTime, String endTime, double totalPayment, String status) {
         this.bookingId = bookingId;
@@ -22,7 +23,6 @@ public class Booking {
         this.status = status;
     }
 
-    // Getters and Setters
     public String getBookingId() { return bookingId; }
     public String getCustomerUsername() { return customerUsername; }
     public String getHallId() { return hallId; }
@@ -34,7 +34,6 @@ public class Booking {
 
     public void setStatus(String status) { this.status = status; }
 
-    // Formats the object for text file storage
     public String toFileFormat() {
         return bookingId + "," + customerUsername + "," + hallId + "," + bookingDate + "," +
                 startTime + "," + endTime + "," + totalPayment + "," + status;

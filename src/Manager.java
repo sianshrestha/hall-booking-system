@@ -1,6 +1,6 @@
 // Manager.java
 public class Manager extends User {
-    private String managerId;
+    private String managerId; // Specific property only Managers have
 
     public Manager(String username, String password, String managerId) {
         super(username, password, "Manager");

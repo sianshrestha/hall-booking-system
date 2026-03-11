@@ -1,11 +1,12 @@
 // Issue.java
+// Represents a maintenance problem reported by a Customer.
 public class Issue {
     private String issueId;
     private String customerUsername;
     private String hallId;
     private String description;
     private String assignedScheduler;
-    private String status; // "Open", "In progress", "Done", "Closed", "Cancelled"
+    private String status;
 
     public Issue(String issueId, String customerUsername, String hallId, String description, String assignedScheduler, String status) {
         this.issueId = issueId;
