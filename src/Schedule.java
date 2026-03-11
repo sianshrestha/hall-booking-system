@@ -1,5 +1,5 @@
 // Schedule.java
-// Represents a block of time where a hall is either available or under maintenance.
+// Represents a block of time when a hall is either available or under maintenance.
 public class Schedule {
     private String hallId;
     private String scheduleType;

@@ -1,0 +1,10 @@
+H001,Auditorium,1000,300.0,Available
+H002,Banquet Hall,300,100.0,Available
+H003,Banquet Hall,300,100.0,Under Maintenance
+H004,Meeting Room,30,50.0,Available
+H005,Meeting Room,30,50.0,Available
+
+
+
+
+

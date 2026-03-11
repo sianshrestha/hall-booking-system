@@ -1,1 +1,6 @@
-Hall01,Availability,2026-01-01,09:00,2026-01-01,21:00,None
+H001,Availability,2024-01-01,08:00,2024-12-31,18:00,Standard year availability
+H003,Maintenance,2024-05-10,08:00,2024-05-12,18:00,Fixing the air conditioning system
+H005,Availability,2024-06-01,08:00,2024-08-31,18:00,Summer availability only
+
+
+

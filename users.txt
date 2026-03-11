@@ -1,4 +1,9 @@
 superadmin,admin123,Administrator,ADM001
-staff,admin123,Scheduler,STAFF001
-boss,admin123,Manager,MGR001
-customer,admin123,Customer,CUS001
+boss,boss123,Manager,MGR001
+scheduler1,pass123,Scheduler,STAFF001
+scheduler2,pass123,Scheduler,STAFF002
+customer1,customer123,Customer,customer1@email.com,0123456789
+customer2,customer123,Customer,customer2@email.com,0987654321
+
+
+

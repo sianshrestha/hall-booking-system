@@ -5,7 +5,6 @@ import java.awt.*;
 import java.time.LocalDate;
 import java.time.temporal.ChronoField;
 import java.util.List;
-import java.util.ArrayList;
 
 public class ManagerDashboard extends JFrame {
     private String username;
@@ -213,10 +212,11 @@ public class ManagerDashboard extends JFrame {
                 }
                 writer.println(line); // Write back to file
             }
-            JOptionPane.showMessageDialog(this, "Issue updated successfully!");
-            loadIssuesData(); // Refresh table visually
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Error updating issue.");
         }
+
+        JOptionPane.showMessageDialog(this, "Issue updated successfully!");
+        loadIssuesData(); // Refresh table visually
     }
 }

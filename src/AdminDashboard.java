@@ -140,7 +140,7 @@ public class AdminDashboard extends JFrame {
         txtFilter.addKeyListener(new KeyAdapter() {
             public void keyReleased(KeyEvent e) {
                 String text = txtFilter.getText();
-                if (text.trim().length() == 0) {
+                if (text.trim().isEmpty()) {
                     sorter.setRowFilter(null); // Show everything if box is empty
                 } else {
                     // (?i) makes the search case-insensitive
@@ -186,7 +186,7 @@ public class AdminDashboard extends JFrame {
         txtFilter.addKeyListener(new KeyAdapter() {
             public void keyReleased(KeyEvent e) {
                 String text = txtFilter.getText();
-                if (text.trim().length() == 0) {
+                if (text.trim().isEmpty()) {
                     sorter.setRowFilter(null);
                 } else {
                     sorter.setRowFilter(RowFilter.regexFilter("(?i)" + text));
