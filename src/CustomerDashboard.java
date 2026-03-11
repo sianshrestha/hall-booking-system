@@ -30,7 +30,8 @@ public class CustomerDashboard extends JFrame {
         JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.addTab("Book a Hall", createBookingPanel());
         tabbedPane.addTab("My Bookings", createMyBookingsPanel());
-        // You can add "Profile" and "Report Issue" tabs later!
+
+        tabbedPane.addTab("Report Issue", createReportIssuePanel());
 
         add(tabbedPane, BorderLayout.CENTER);
 
@@ -240,5 +241,61 @@ public class CustomerDashboard extends JFrame {
         } catch (Exception e) {
             System.out.println("Error updating booking status.");
         }
+    }
+
+    // ==========================================
+    // TAB 3: REPORT ISSUE
+    // ==========================================
+    private JPanel createReportIssuePanel() {
+        // Use a BorderLayout with some nice empty padding around the edges
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        // Create a simple form using GridLayout
+        JPanel formPanel = new JPanel(new GridLayout(3, 2, 10, 20));
+
+        formPanel.add(new JLabel("Hall ID (e.g., Auditorium):"));
+        JTextField txtHallId = new JTextField();
+        formPanel.add(txtHallId);
+
+        formPanel.add(new JLabel("Issue Description:"));
+        JTextField txtDescription = new JTextField();
+        formPanel.add(txtDescription);
+
+        JButton btnSubmit = new JButton("Submit Issue");
+        formPanel.add(new JLabel("")); // Empty spacer label to push the button to the right
+        formPanel.add(btnSubmit);
+
+        // Put the form at the top (NORTH) of the tab
+        panel.add(formPanel, BorderLayout.NORTH);
+
+        // Button Action
+        btnSubmit.addActionListener(e -> {
+            String hallId = txtHallId.getText();
+            String desc = txtDescription.getText();
+
+            if (hallId.isEmpty() || desc.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Please fill in both the Hall ID and the Description.");
+                return;
+            }
+
+            // Generate a random ID like "ISS-A1B2C"
+            String issueId = "ISS-" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
+
+            // Create the Issue object.
+            // We set the assigned Scheduler to "Unassigned" and the status to "Open" by default.
+            Issue newIssue = new Issue(issueId, username, hallId, desc, "Unassigned", "Open");
+
+            // Save to issues.txt using our FileHandler
+            FileHandler.writeToFile("issues.txt", newIssue.toFileFormat());
+
+            JOptionPane.showMessageDialog(this, "Issue reported successfully! A manager will review it shortly.");
+
+            // Clear the text fields for the next time
+            txtHallId.setText("");
+            txtDescription.setText("");
+        });
+
+        return panel;
     }
 }
